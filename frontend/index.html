@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Recife Fala — Assistente por Voz da Prefeitura do Recife</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="app-shell" role="main">
+    <!-- Cabeçalho igual ao protótipo -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#06284D" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <strong>Recife Fala</strong>
+          <span>Prefeitura do Recife • Assistente Digital</span>
+        </div>
+      </div>
+
+      <button type="button" id="btnAjuda" class="btn-help" aria-label="Solicitar ajuda de um atendente humano">
+        <span class="help-icon" aria-hidden="true">?</span>
+        <span>Ajuda</span>
+      </button>
+    </header>
+
+    <div class="yellow-divider" aria-hidden="true"></div>
+
+    <!-- Corpo principal -->
+    <section class="app-body">
+      <p class="eyebrow">ASSISTENTE POR VOZ DA PREFEITURA DO RECIFE</p>
+      <h1 class="main-title">Como posso ajudar?</h1>
+      <p class="subtitle">Fale de forma simples. Eu encontro o serviço para você.</p>
+
+      <!-- Seletor rápido de cidadão de teste (seed MySQL) -->
+      <div class="citizen-bar">
+        <label for="selectCpf">Cidadão (CPF):</label>
+        <select id="selectCpf" aria-label="Selecionar CPF do cidadão cadastrado">
+          <option value="12345678901">123.456.789-01 (Maria da Silva)</option>
+          <option value="98765432100">987.654.321-00 (João Pereira)</option>
+        </select>
+      </div>
+
+      <!-- Botão principal amarelo -->
+      <button type="button" id="btnFalar" class="btn-mic" aria-live="polite">
+        <svg id="micIcon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+        <span id="btnFalarTexto">Toque e fale</span>
+      </button>
+
+      <!-- Área de Modo Texto (oculta até clicar em Modo texto ou se navegador não tiver mic) -->
+      <form id="formTexto" class="text-mode-box hidden" aria-label="Digitar pedido por texto">
+        <label for="inputTexto" class="sr-only">Digite o serviço desejado</label>
+        <input
+          type="text"
+          id="inputTexto"
+          placeholder="Ex.: Quero tirar a segunda via do IPTU"
+          autocomplete="off"
+        />
+        <button type="submit" class="btn-send">Enviar</button>
+      </form>
+
+      <!-- Retorno dinâmico do atendimento, confirmação de dados e protocolo -->
+      <div id="painelResposta" class="response-card hidden" role="region" aria-live="assertive"></div>
+
+      <!-- Botões de acessibilidade idênticos ao protótipo -->
+      <div class="a11y-actions">
+        <button type="button" id="btnContraste" class="btn-a11y" aria-pressed="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/>
+          </svg>
+          <span>Alto contraste</span>
+        </button>
+
+        <button type="button" id="btnFonte" class="btn-a11y" aria-pressed="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <polyline points="4 7 4 4 20 4 20 7"/>
+            <line x1="9" y1="20" x2="15" y2="20"/>
+            <line x1="12" y1="4" x2="12" y2="20"/>
+          </svg>
+          <span>Aumentar fonte</span>
+        </button>
+
+        <button type="button" id="btnModoTexto" class="btn-a11y" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+            <line x1="4" y1="6" x2="20" y2="6"/>
+            <line x1="4" y1="12" x2="16" y2="12"/>
+            <line x1="4" y1="18" x2="12" y2="18"/>
+          </svg>
+          <span>Modo texto</span>
+        </button>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      Demonstração com dados fictícios • Equipe Voz Ativa
+    </footer>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
