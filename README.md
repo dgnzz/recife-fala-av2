@@ -63,5 +63,5 @@ Após iniciar o servidor, abra `http://localhost:3000` no navegador (preferencia
 
 - `GET /api/solicitacoes/protocolo/:numero` — Consulta o andamento de um protocolo (ex.: `/api/solicitacoes/protocolo/REC-20261116-0001`).
 
-- `POST /api/atendimentos/:id/transbordo` — Registra a transferência da sessão para um atendente humano caso o cidadão peça ajuda.
+- `POST /api/atendimentos/:id/transbordo` — Registra a transferência da sessão para um atendente humano caso o cidadão peça ajuda.  
 
