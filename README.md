@@ -11,7 +11,7 @@ Protótipo navegável construído na AV1: [Visualizar no Canva](https://canva.li
 - **Victor Guilherme** (01849176) — Testes e Documentação
 
 ## Sobre o Projeto
-Muitos cidadãos — principalmente idosos, pessoas com deficiência visual ou motora e quem tem pouca familiaridade com tecnologia — enfrentam dificuldade para navegar em menus extensos e preencher formulários digitais. O **Recife Fala** permite que o cidadão peça o serviço falando naturalmente (como *"quero a segunda via do IPTU"*), confirme cada dado passo a passo e receba seu protocolo em texto ampliado e áudio.
+Muitos cidadãos — principalmente idosos, pessoas com deficiência visual ou motora e quem tem pouca familiaridade com tecnologia — enfrentam dificuldade para navegar em menus extensos e preencher formulários digitais. O **Recife Fala** permite que o cidadão entre com seu CPF, peça o serviço falando naturalmente (como *"quero a segunda via do IPTU"*), confirme os dados exibidos por voz ou toque e receba seu protocolo em texto ampliado e áudio.
 
 ## Tecnologias Utilizadas
 - **Back-end:** Node.js com Express
@@ -22,11 +22,12 @@ Muitos cidadãos — principalmente idosos, pessoas com deficiência visual ou m
 - [x] **Checkpoint 1:** Criação do repositório, modelagem lógica e scripts SQL (DDL e DML).
 - [x] **Checkpoint 2:** Conexão com o MySQL e endpoints principais da API funcionando.
 - [x] **Checkpoint 3:** Tela web acessível consumindo a API e capturando voz pelo navegador.
+- [x] **Checkpoint 4:** Fluxo completo com login por CPF, tela de confirmação dos dados e retorno por voz em todas as etapas.
 
 ## Organização das Pastas
 - `database/` — Scripts `01_ddl_schema.sql` (criação das tabelas) e `02_dml_seed.sql` (dados iniciais para teste).
 - `backend/` — API REST em Node.js (`config`, `controllers`, `routes` e `services`) que também serve o front-end.
-- `frontend/` — Interface web acessível (`index.html`, `style.css` e `app.js`) com captura e síntese de voz.
+- `frontend/` — Interface web acessível em 4 etapas (`index.html`, `style.css` e `app.js`) com captura e síntese de voz.
 - `docs/` — Modelagem lógica do banco e dicionário de dados.
 
 ## Como Rodar Localmente
@@ -42,26 +43,4 @@ cp .env.example .env
 npm install
 npm run dev
 ```
-Após iniciar o servidor, abra `http://localhost:3000` no navegador (preferencialmente Google Chrome ou Microsoft Edge para suporte completo à Web Speech API).
-
-### 3. Endpoints Disponíveis
-
-- `GET /api/health` — Verifica se a API e o banco MySQL estão conectados.
-
-- `GET /api/servicos` — Lista os serviços públicos cadastrados (2ª via do IPTU, Certidão Negativa, Agendamento de Saúde e Manutenção Urbana).
-
-- `POST /api/atendimentos` — Inicia uma sessão de atendimento por voz e carrega as preferências de acessibilidade do cidadão.
-  * Exemplo de JSON: `{ "cpf": "12345678901", "canal_origem": "WEB_VOZ" }`
-
-- `POST /api/voz/interpretar` — Recebe a frase falada pelo cidadão e identifica o serviço desejado.
-  * Exemplo de JSON: `{ "id_sessao": 1, "transcricao": "Quero tirar a segunda via do IPTU" }`
-
-- `GET /api/cidadaos/:cpf` — Busca o cadastro e as configurações de acessibilidade pelo CPF (ex.: `/api/cidadaos/12345678901`).
-
-- `POST /api/solicitacoes` — Grava a solicitação no banco e gera o protocolo no formato `REC-AAAAMMDD-XXXX`.
-  * Exemplo de JSON: `{ "cpf": "12345678901", "codigo_servico": "IPTU_2VIA", "dados_coletados": { "endereco_imovel": "Rua Amélia, 240" } }`
-
-- `GET /api/solicitacoes/protocolo/:numero` — Consulta o andamento de um protocolo (ex.: `/api/solicitacoes/protocolo/REC-20261116-0001`).
-
-- `POST /api/atendimentos/:id/transbordo` — Registra a transferência da sessão para um atendente humano caso o cidadão peça ajuda.  
-
+Após iniciar o servidor, abra `http://localhost:3000` no navegador (Google Chrome ou Microsoft Edge).

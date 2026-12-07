@@ -11,7 +11,7 @@
 </head>
 <body>
   <main class="app-shell" role="main">
-    <!-- Cabeçalho igual ao protótipo -->
+    <!-- Cabeçalho -->
     <header class="app-header">
       <div class="brand">
         <div class="brand-badge" aria-hidden="true">
@@ -33,47 +33,118 @@
 
     <div class="yellow-divider" aria-hidden="true"></div>
 
-    <!-- Corpo principal -->
     <section class="app-body">
-      <p class="eyebrow">ASSISTENTE POR VOZ DA PREFEITURA DO RECIFE</p>
-      <h1 class="main-title">Como posso ajudar?</h1>
-      <p class="subtitle">Fale de forma simples. Eu encontro o serviço para você.</p>
+      <!-- ETAPA 1: TELA DE LOGIN POR CPF -->
+      <div id="telaLogin" class="step-view">
+        <p class="eyebrow">ACESSO DO CIDADÃO</p>
+        <h1 class="main-title">Entrar com CPF</h1>
+        <p class="subtitle">Informe seu CPF para carregar seus dados cadastrais.</p>
 
-      <!-- Seletor rápido de cidadão de teste (seed MySQL) -->
-      <div class="citizen-bar">
-        <label for="selectCpf">Cidadão (CPF):</label>
-        <select id="selectCpf" aria-label="Selecionar CPF do cidadão cadastrado">
-          <option value="12345678901">123.456.789-01 (Maria da Silva)</option>
-          <option value="98765432100">987.654.321-00 (João Pereira)</option>
-        </select>
+        <form id="formLogin" class="login-form">
+          <label for="inputCpfLogin"><strong>CPF (somente números):</strong></label>
+          <input
+            type="text"
+            id="inputCpfLogin"
+            maxlength="14"
+            placeholder="Ex.: 12345678901"
+            value="12345678901"
+            required
+          />
+          <button type="submit" class="btn-primary">Entrar</button>
+        </form>
+
+        <div class="quick-cpfs">
+          <span>CPFs de teste:</span>
+          <button type="button" class="btn-chip" data-cpf="12345678901">Maria (123.456.789-01)</button>
+          <button type="button" class="btn-chip" data-cpf="98765432100">João (987.654.321-00)</button>
+        </div>
       </div>
 
-      <!-- Botão principal amarelo -->
-      <button type="button" id="btnFalar" class="btn-mic" aria-live="polite">
-        <svg id="micIcon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-          <line x1="12" y1="19" x2="12" y2="22"/>
-        </svg>
-        <span id="btnFalarTexto">Toque e fale</span>
-      </button>
+      <!-- ETAPA 2: TELA DE PEDIDO POR VOZ / TEXTO -->
+      <div id="telaPedido" class="step-view hidden">
+        <div class="user-banner">
+          <span id="infoCidadaoLogado">Logado</span>
+          <button type="button" id="btnSair" class="btn-link">Sair</button>
+        </div>
 
-      <!-- Área de Modo Texto (oculta até clicar em Modo texto ou se navegador não tiver mic) -->
-      <form id="formTexto" class="text-mode-box hidden" aria-label="Digitar pedido por texto">
-        <label for="inputTexto" class="sr-only">Digite o serviço desejado</label>
-        <input
-          type="text"
-          id="inputTexto"
-          placeholder="Ex.: Quero tirar a segunda via do IPTU"
-          autocomplete="off"
-        />
-        <button type="submit" class="btn-send">Enviar</button>
-      </form>
+        <p class="eyebrow">ASSISTENTE POR VOZ DA PREFEITURA DO RECIFE</p>
+        <h1 class="main-title">Como posso ajudar?</h1>
+        <p class="subtitle">Fale de forma simples. Eu encontro o serviço para você.</p>
 
-      <!-- Retorno dinâmico do atendimento, confirmação de dados e protocolo -->
-      <div id="painelResposta" class="response-card hidden" role="region" aria-live="assertive"></div>
+        <button type="button" id="btnFalar" class="btn-mic" aria-live="polite">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" y1="19" x2="12" y2="22"/>
+          </svg>
+          <span id="btnFalarTexto">Toque e fale</span>
+        </button>
 
-      <!-- Botões de acessibilidade idênticos ao protótipo -->
+        <form id="formTexto" class="text-mode-box hidden" aria-label="Digitar pedido por texto">
+          <label for="inputTexto" class="sr-only">Digite o serviço desejado</label>
+          <input
+            type="text"
+            id="inputTexto"
+            placeholder="Ex.: Quero tirar a segunda via do IPTU"
+            autocomplete="off"
+          />
+          <button type="submit" class="btn-send">Enviar</button>
+        </form>
+      </div>
+
+      <!-- ETAPA 3: TELA DE CONFIRMAÇÃO DOS DADOS -->
+      <div id="telaConfirmacao" class="step-view hidden">
+        <p class="eyebrow">CONFIRMAÇÃO DO PEDIDO</p>
+        <h1 class="main-title">Esses dados estão corretos?</h1>
+        <p class="subtitle">Confira as informações abaixo antes de gerar seu protocolo.</p>
+
+        <div class="summary-box">
+          <p><strong>Serviço:</strong> <span id="confServico">-</span></p>
+          <p><strong>O que você pediu:</strong> <em id="confTranscricao">-</em></p>
+          <p><strong>Cidadão:</strong> <span id="confNome">-</span></p>
+          <p><strong>CPF:</strong> <span id="confCpf">-</span></p>
+          <label for="confEndereco"><strong>Endereço:</strong></label>
+          <input type="text" id="confEndereco" />
+        </div>
+
+        <div class="confirm-actions">
+          <button type="button" id="btnResponderVoz" class="btn-voice-reply">
+            Responder por voz ("Sim" ou "Não")
+          </button>
+          <button type="button" id="btnConfirmarSim" class="btn-confirm">
+            Sim, gerar protocolo
+          </button>
+          <button type="button" id="btnConfirmarNao" class="btn-secondary">
+            Não, corrigir pedido
+          </button>
+        </div>
+      </div>
+
+      <!-- ETAPA 4: TELA DE PROTOCOLO GERADO -->
+      <div id="telaProtocolo" class="step-view hidden">
+        <p class="eyebrow">ATENDIMENTO CONCLUÍDO</p>
+        <h1 class="main-title">Protocolo gerado!</h1>
+        <p class="subtitle" id="resumoFinalTexto">Sua solicitação foi registrada com sucesso.</p>
+
+        <div class="protocol-box">
+          <span>Número do Protocolo</span>
+          <strong id="numeroProtocoloExibido">REC-00000000-0000</strong>
+        </div>
+
+        <div class="confirm-actions">
+          <button type="button" id="btnOuvirProtocolo" class="btn-secondary">
+            Ouvir protocolo novamente
+          </button>
+          <button type="button" id="btnNovoPedido" class="btn-primary">
+            Fazer outro pedido
+          </button>
+        </div>
+      </div>
+
+      <!-- Avisos / Mensagens de status -->
+      <div id="painelStatus" class="status-banner hidden" role="status" aria-live="assertive"></div>
+
+      <!-- Controles de acessibilidade -->
       <div class="a11y-actions">
         <button type="button" id="btnContraste" class="btn-a11y" aria-pressed="false">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -91,7 +162,7 @@
           <span>Aumentar fonte</span>
         </button>
 
-        <button type="button" id="btnModoTexto" class="btn-a11y" aria-expanded="false">
+        <button type="button" id="btnModoTexto" class="btn-a11y hidden" aria-expanded="false">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <line x1="4" y1="6" x2="20" y2="6"/>
             <line x1="4" y1="12" x2="16" y2="12"/>

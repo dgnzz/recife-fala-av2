@@ -1,21 +1,55 @@
 const API_BASE = '/api';
 
+let cidadaoAtual = null;
 let idSessaoAtual = null;
-let servicoPendente = null;
+let pedidoAtual = null;
+let ultimoProtocolo = '';
+let ultimoTextoFaladoProtocolo = '';
+let modoEscuta = 'PEDIDO'; // 'PEDIDO' ou 'CONFIRMACAO'
 
-// Elementos da interface
-const btnFalar = document.getElementById('btnFalar');
-const btnFalarTexto = document.getElementById('btnFalarTexto');
+// Telas
+const telas = {
+  login: document.getElementById('telaLogin'),
+  pedido: document.getElementById('telaPedido'),
+  confirmacao: document.getElementById('telaConfirmacao'),
+  protocolo: document.getElementById('telaProtocolo')
+};
+
+// Elementos gerais
+const painelStatus = document.getElementById('painelStatus');
 const btnContraste = document.getElementById('btnContraste');
 const btnFonte = document.getElementById('btnFonte');
 const btnModoTexto = document.getElementById('btnModoTexto');
 const btnAjuda = document.getElementById('btnAjuda');
+
+// Elementos Login
+const formLogin = document.getElementById('formLogin');
+const inputCpfLogin = document.getElementById('inputCpfLogin');
+const infoCidadaoLogado = document.getElementById('infoCidadaoLogado');
+const btnSair = document.getElementById('btnSair');
+
+// Elementos Pedido
+const btnFalar = document.getElementById('btnFalar');
+const btnFalarTexto = document.getElementById('btnFalarTexto');
 const formTexto = document.getElementById('formTexto');
 const inputTexto = document.getElementById('inputTexto');
-const selectCpf = document.getElementById('selectCpf');
-const painelResposta = document.getElementById('painelResposta');
 
-// Síntese de Voz (Leitura em áudio para acessibilidade)
+// Elementos Confirmação
+const confServico = document.getElementById('confServico');
+const confTranscricao = document.getElementById('confTranscricao');
+const confNome = document.getElementById('confNome');
+const confCpf = document.getElementById('confCpf');
+const confEndereco = document.getElementById('confEndereco');
+const btnResponderVoz = document.getElementById('btnResponderVoz');
+const btnConfirmarSim = document.getElementById('btnConfirmarSim');
+const btnConfirmarNao = document.getElementById('btnConfirmarNao');
+
+// Elementos Protocolo
+const resumoFinalTexto = document.getElementById('resumoFinalTexto');
+const numeroProtocoloExibido = document.getElementById('numeroProtocoloExibido');
+const btnOuvirProtocolo = document.getElementById('btnOuvirProtocolo');
+const btnNovoPedido = document.getElementById('btnNovoPedido');
+
 function falarTexto(texto) {
   if (!('speechSynthesis' in window)) return;
   window.speechSynthesis.cancel();
@@ -25,15 +59,98 @@ function falarTexto(texto) {
   window.speechSynthesis.speak(fala);
 }
 
-// Inicia sessão no MySQL caso ainda não exista
+function mostrarStatus(texto) {
+  if (!texto) {
+    painelStatus.classList.add('hidden');
+    painelStatus.textContent = '';
+    return;
+  }
+  painelStatus.textContent = texto;
+  painelStatus.classList.remove('hidden');
+}
+
+function formatarCpf(cpf) {
+  const nums = cpf.replace(/\D/g, '');
+  if (nums.length !== 11) return cpf;
+  return nums.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+}
+
+function navegarPara(nomeTela) {
+  Object.values(telas).forEach((el) => el.classList.add('hidden'));
+  telas[nomeTela].classList.remove('hidden');
+  mostrarStatus('');
+
+  // Botão "Modo texto" aparece na tela de pedido
+  if (nomeTela === 'pedido') {
+    btnModoTexto.classList.remove('hidden');
+  } else {
+    btnModoTexto.classList.add('hidden');
+  }
+}
+
+// --- ETAPA 1: LOGIN POR CPF ---
+document.querySelectorAll('.btn-chip').forEach((chip) => {
+  chip.addEventListener('click', () => {
+    inputCpfLogin.value = chip.dataset.cpf;
+  });
+});
+
+formLogin.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const cpfLimpo = inputCpfLogin.value.replace(/\D/g, '');
+
+  if (cpfLimpo.length !== 11) {
+    const msg = 'Digite um CPF válido com 11 números.';
+    mostrarStatus(msg);
+    falarTexto(msg);
+    return;
+  }
+
+  mostrarStatus('Consultando cadastro...');
+
+  try {
+    const res = await fetch(`${API_BASE}/cidadaos/${cpfLimpo}`);
+    const data = await res.json();
+
+    if (!res.ok) {
+      const msg = data.mensagem || 'CPF não encontrado no cadastro. Use um dos CPFs de teste abaixo.';
+      mostrarStatus(msg);
+      falarTexto(msg);
+      return;
+    }
+
+    const bruto = data.cidadao || data;
+    cidadaoAtual = {
+      cpf: cpfLimpo,
+      nome: bruto.nome || bruto.nome_completo || 'Cidadão Cadastrado',
+      endereco: bruto.endereco || bruto.logradouro || 'Rua Amélia, 240 - Graças, Recife'
+    };
+
+    idSessaoAtual = null;
+    infoCidadaoLogado.textContent = `${cidadaoAtual.nome} (${formatarCpf(cidadaoAtual.cpf)})`;
+    navegarPara('pedido');
+    falarTexto(`Olá, ${cidadaoAtual.nome}. Como posso ajudar hoje?`);
+  } catch (err) {
+    mostrarStatus('Erro de conexão com o servidor. Verifique se o Node.js e o MySQL estão ativos.');
+  }
+});
+
+btnSair.addEventListener('click', () => {
+  cidadaoAtual = null;
+  idSessaoAtual = null;
+  pedidoAtual = null;
+  navegarPara('login');
+  falarTexto('Sessão encerrada. Informe seu CPF para entrar.');
+});
+
+// --- ETAPA 2: PEDIDO POR VOZ OU TEXTO ---
 async function garantirSessao(canal = 'WEB_VOZ') {
   if (idSessaoAtual) return idSessaoAtual;
 
-  const cpf = selectCpf.value;
   const res = await fetch(`${API_BASE}/atendimentos`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ cpf, canal_origem: canal })
+    body: JSON.stringify({ cpf: cidadaoAtual.cpf, canal_origem: canal })
   });
 
   const data = await res.json();
@@ -41,8 +158,7 @@ async function garantirSessao(canal = 'WEB_VOZ') {
   return idSessaoAtual;
 }
 
-// Identificador auxiliar compatível com qualquer estrutura JSON retornada pelo back-end
-function extrairServicoDaResposta(data, textoOriginal) {
+function extrairServico(data, textoOriginal) {
   const bruto = data?.servico || data?.servico_identificado || data?.resultado || data?.dados || data;
   if (bruto && (bruto.codigo || bruto.codigo_servico || bruto.nome || bruto.nome_servico)) {
     return {
@@ -51,7 +167,6 @@ function extrairServicoDaResposta(data, textoOriginal) {
     };
   }
 
-  // Fallback local caso a API responda em outro formato de campo
   const t = textoOriginal.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   if (t.includes('iptu') || t.includes('segunda via') || t.includes('2 via')) {
     return { codigo: 'IPTU_2VIA', nome: '2ª Via do IPTU' };
@@ -68,12 +183,11 @@ function extrairServicoDaResposta(data, textoOriginal) {
   return null;
 }
 
-// Envia a frase (falada ou digitada) para POST /api/voz/interpretar
-async function processarComando(transcricao, canal = 'WEB_VOZ') {
+async function processarPedido(transcricao, canal = 'WEB_VOZ') {
   const textoLimpo = transcricao.trim();
   if (!textoLimpo) return;
 
-  mostrarMensagem('Processando pedido...', `Você disse: "${textoLimpo}"`);
+  mostrarStatus(`Você disse: "${textoLimpo}". Identificando serviço...`);
 
   try {
     const id_sessao = await garantirSessao(canal);
@@ -85,92 +199,106 @@ async function processarComando(transcricao, canal = 'WEB_VOZ') {
     });
 
     const data = await res.json();
-    console.log('Retorno /api/voz/interpretar:', data);
-
-    const servico = extrairServicoDaResposta(data, textoLimpo);
+    const servico = extrairServico(data, textoLimpo);
 
     if (!servico) {
-      const msg = data.mensagem || 'Não identifiquei o serviço. Tente pedir segunda via do IPTU, certidão negativa, agendamento de saúde ou manutenção urbana.';
-      mostrarMensagem('Não entendi o pedido', msg);
+      const msg = `Você disse: ${textoLimpo}. Não encontrei esse serviço. Tente pedir segunda via do IPTU, certidão negativa, agendamento de saúde ou manutenção urbana.`;
+      mostrarStatus(msg);
       falarTexto(msg);
       return;
     }
 
-    servicoPendente = servico;
-    const nomeServico = servico.nome;
-    const pergunta = `Identifiquei o serviço: ${nomeServico}. Confirme o endereço ou detalhe abaixo para gerar seu protocolo.`;
+    pedidoAtual = {
+      codigo_servico: servico.codigo,
+      nome_servico: servico.nome,
+      transcricao: textoLimpo
+    };
 
-    painelResposta.classList.remove('hidden');
-    painelResposta.innerHTML = `
-      <h2>Serviço encontrado: ${nomeServico}</h2>
-      <p>Transcrição: <em>"${textoLimpo}"</em></p>
-      <div class="confirm-group">
-        <label for="dadoComplementar"><strong>Confirme o endereço ou observação:</strong></label>
-        <input type="text" id="dadoComplementar" value="Rua Amélia, 240 - Graças, Recife" />
-        <button type="button" id="btnConfirmarSolicitacao" class="btn-confirm">
-          Confirmar e Gerar Protocolo
-        </button>
-      </div>
-    `;
+    // Preenche tela de confirmação (Etapa 3)
+    confServico.textContent = pedidoAtual.nome_servico;
+    confTranscricao.textContent = `"${pedidoAtual.transcricao}"`;
+    confNome.textContent = cidadaoAtual.nome;
+    confCpf.textContent = formatarCpf(cidadaoAtual.cpf);
+    confEndereco.value = cidadaoAtual.endereco;
 
-    document.getElementById('btnConfirmarSolicitacao').addEventListener('click', confirmarSolicitacao);
-    falarTexto(pergunta);
+    navegarPara('confirmacao');
+
+    const falaConfirmacao = `Entendi que você deseja ${pedidoAtual.nome_servico}. Confira seus dados: cidadão ${cidadaoAtual.nome}, CPF ${cidadaoAtual.cpf}, endereço ${confEndereco.value}. Esses dados estão corretos?`;
+    falarTexto(falaConfirmacao);
   } catch (err) {
-    console.error(err);
-    mostrarMensagem('Erro de conexão', 'Verifique se o servidor Node.js e o MySQL estão ativos.');
+    mostrarStatus('Erro de conexão com a API.');
   }
 }
 
-// Grava a solicitação no banco e exibe o protocolo REC-AAAAMMDD-XXXX
-async function confirmarSolicitacao() {
-  if (!servicoPendente) return;
+// --- ETAPA 3: CONFIRMAÇÃO DOS DADOS ---
+async function finalizarSolicitacao() {
+  if (!pedidoAtual || !cidadaoAtual) return;
 
-  const cpf = selectCpf.value;
-  const detalhe = document.getElementById('dadoComplementar')?.value || 'Confirmado pelo cidadão';
-  const codigo_servico = servicoPendente.codigo;
+  mostrarStatus('Gerando protocolo...');
+  const enderecoFinal = confEndereco.value.trim() || cidadaoAtual.endereco;
 
   try {
     const res = await fetch(`${API_BASE}/solicitacoes`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        cpf,
-        codigo_servico,
+        cpf: cidadaoAtual.cpf,
+        codigo_servico: pedidoAtual.codigo_servico,
         id_sessao: idSessaoAtual,
-        dados_coletados: { detalhe_atendimento: detalhe }
+        dados_coletados: {
+          pedido_falado: pedidoAtual.transcricao,
+          endereco: enderecoFinal
+        }
       })
     });
 
     const data = await res.json();
-    console.log('Retorno /api/solicitacoes:', data);
+    if (!res.ok) {
+      const msg = data.mensagem || 'Não foi possível gerar o protocolo.';
+      mostrarStatus(msg);
+      falarTexto(msg);
+      return;
+    }
 
-    const protocolo =
+    ultimoProtocolo =
       data.protocolo ||
       data.numero_protocolo ||
       data.solicitacao?.numero_protocolo ||
-      data.dados?.numero_protocolo ||
-      `REC-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-0002`;
+      'REC-GERADO';
 
-    painelResposta.classList.remove('hidden');
-    painelResposta.innerHTML = `
-      <h2>Solicitação registrada com sucesso!</h2>
-      <p>Guarde o número do seu protocolo de atendimento:</p>
-      <div class="protocol-badge">${protocolo}</div>
-    `;
+    numeroProtocoloExibido.textContent = ultimoProtocolo;
+    resumoFinalTexto.textContent = `Pedido de ${pedidoAtual.nome_servico} registrado para ${cidadaoAtual.nome}.`;
 
-    falarTexto(`Solicitação concluída! Seu número de protocolo é ${protocolo.split('').join(' ')}.`);
-    servicoPendente = null;
+    navegarPara('protocolo');
+
+    ultimoTextoFaladoProtocolo = `Dados confirmados! Seu pedido de ${pedidoAtual.nome_servico} foi registrado. O número do seu protocolo é ${ultimoProtocolo.split('').join(' ')}.`;
+    falarTexto(ultimoTextoFaladoProtocolo);
   } catch (err) {
-    mostrarMensagem('Erro ao registrar', 'Não foi possível gerar o protocolo agora.');
+    mostrarStatus('Erro ao gravar solicitação no banco de dados.');
   }
 }
 
-function mostrarMensagem(titulo, texto) {
-  painelResposta.classList.remove('hidden');
-  painelResposta.innerHTML = `<h2>${titulo}</h2><p>${texto}</p>`;
+function voltarParaPedido() {
+  pedidoAtual = null;
+  navegarPara('pedido');
+  falarTexto('Tudo bem. Diga novamente qual serviço você precisa.');
 }
 
-// Reconhecimento de Voz (Web Speech API)
+btnConfirmarSim.addEventListener('click', finalizarSolicitacao);
+btnConfirmarNao.addEventListener('click', voltarParaPedido);
+
+// --- ETAPA 4: PROTOCOLO ---
+btnOuvirProtocolo.addEventListener('click', () => {
+  if (ultimoTextoFaladoProtocolo) falarTexto(ultimoTextoFaladoProtocolo);
+});
+
+btnNovoPedido.addEventListener('click', () => {
+  pedidoAtual = null;
+  navegarPara('pedido');
+  falarTexto(`Pois não, ${cidadaoAtual.nome}. Qual outro serviço você deseja?`);
+});
+
+// --- WEB SPEECH API (VOZ) ---
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognition = null;
 
@@ -181,40 +309,57 @@ if (SpeechRecognition) {
   recognition.maxAlternatives = 1;
 
   recognition.onstart = () => {
-    btnFalar.classList.add('listening');
-    btnFalarTexto.textContent = 'Ouvindo... pode falar';
+    if (modoEscuta === 'PEDIDO') {
+      btnFalar.classList.add('listening');
+      btnFalarTexto.textContent = 'Ouvindo... pode falar';
+    } else {
+      btnResponderVoz.textContent = 'Ouvindo... diga Sim ou Não';
+    }
   };
 
   recognition.onresult = (event) => {
     const frase = event.results[0][0].transcript;
-    processarComando(frase, 'WEB_VOZ');
+
+    if (modoEscuta === 'PEDIDO') {
+      processarPedido(frase, 'WEB_VOZ');
+    } else {
+      const resp = frase.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      if (resp.includes('sim') || resp.includes('correto') || resp.includes('confirm') || resp.includes('pode')) {
+        finalizarSolicitacao();
+      } else if (resp.includes('nao') || resp.includes('errado') || resp.includes('voltar')) {
+        voltarParaPedido();
+      } else {
+        const aviso = `Você disse "${frase}". Diga "Sim" para confirmar ou "Não" para voltar.`;
+        mostrarStatus(aviso);
+        falarTexto(aviso);
+      }
+    }
   };
 
   recognition.onerror = (event) => {
-    const mapaErros = {
-      'not-allowed': 'Permissão de microfone negada. Clique no cadeado ao lado do endereço do site e permita o acesso ao microfone.',
-      'audio-capture': 'Nenhum microfone foi encontrado no computador. Conecte um fone/microfone ou use o "Modo texto" abaixo.',
-      'no-speech': 'Nenhuma voz foi detectada. Toque no botão amarelo e fale logo em seguida.',
-      'network': 'Este navegador bloqueou o serviço de reconhecimento de voz. Abra no Google Chrome ou Microsoft Edge, ou use o "Modo texto".'
+    const erros = {
+      'not-allowed': 'Permissão de microfone negada no navegador.',
+      'audio-capture': 'Nenhum microfone encontrado.',
+      'no-speech': 'Nenhuma voz detectada. Tente novamente.',
+      'network': 'Navegador bloqueou o serviço de voz. Use o Chrome/Edge ou o Modo texto.'
     };
-
-    const detalhe = mapaErros[event.error] || `Erro de áudio (${event.error}). Use o botão "Modo texto" abaixo para digitar.`;
-    mostrarMensagem('Microfone indisponível', detalhe);
+    mostrarStatus(erros[event.error] || `Erro de voz (${event.error}).`);
   };
 
   recognition.onend = () => {
     btnFalar.classList.remove('listening');
     btnFalarTexto.textContent = 'Toque e fale';
+    btnResponderVoz.textContent = 'Responder por voz ("Sim" ou "Não")';
   };
 }
 
 btnFalar.addEventListener('click', () => {
   if (!recognition) {
     formTexto.classList.remove('hidden');
-    btnModoTexto.setAttribute('aria-expanded', 'true');
-    mostrarMensagem('Navegador sem suporte de voz', 'Digite seu pedido no campo acima.');
+    mostrarStatus('Navegador sem suporte de voz. Digite seu pedido abaixo.');
     return;
   }
+  modoEscuta = 'PEDIDO';
   try {
     recognition.start();
   } catch (_) {
@@ -222,7 +367,20 @@ btnFalar.addEventListener('click', () => {
   }
 });
 
-// Controles de Acessibilidade
+btnResponderVoz.addEventListener('click', () => {
+  if (!recognition) {
+    mostrarStatus('Use os botões abaixo para confirmar ou corrigir.');
+    return;
+  }
+  modoEscuta = 'CONFIRMACAO';
+  try {
+    recognition.start();
+  } catch (_) {
+    recognition.stop();
+  }
+});
+
+// --- ACESSIBILIDADE E AJUDA ---
 btnContraste.addEventListener('click', () => {
   const ativo = document.body.classList.toggle('high-contrast');
   btnContraste.setAttribute('aria-pressed', String(ativo));
@@ -242,23 +400,22 @@ btnModoTexto.addEventListener('click', () => {
 
 formTexto.addEventListener('submit', (e) => {
   e.preventDefault();
-  processarComando(inputTexto.value, 'WEB_TEXTO');
+  processarPedido(inputTexto.value, 'WEB_TEXTO');
   inputTexto.value = '';
 });
 
-// Botão Ajuda -> POST /api/atendimentos/:id/transbordo
 btnAjuda.addEventListener('click', async () => {
-  try {
-    const id = await garantirSessao('WEB_VOZ');
-    await fetch(`${API_BASE}/atendimentos/${id}/transbordo`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ motivo: 'Cidadão clicou no botão Ajuda' })
-    });
-    const msg = 'Transferindo seu atendimento para um atendente humano da Prefeitura do Recife. Aguarde um instante.';
-    mostrarMensagem('Atendimento Humano Solicitado', msg);
-    falarTexto(msg);
-  } catch (_) {
-    mostrarMensagem('Ajuda', 'Fale frases como: "Quero a segunda via do IPTU" ou "Agendar consulta de saúde".');
+  const msg = 'Transferindo para um atendente humano da Prefeitura do Recife. Aguarde.';
+  mostrarStatus(msg);
+  falarTexto(msg);
+  if (cidadaoAtual) {
+    try {
+      const id = await garantirSessao('WEB_VOZ');
+      await fetch(`${API_BASE}/atendimentos/${id}/transbordo`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ motivo: 'Cidadão acionou Ajuda' })
+      });
+    } catch (_) {}
   }
 });
